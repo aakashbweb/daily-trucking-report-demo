@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daily Trucking Report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif;background:#f4fafe;color:#123}
+header{background:#90D5FF;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}header b{font-size:16px}
+header a{cursor:pointer;text-decoration:underline;font-size:12px}
+nav{display:flex;gap:4px;background:#d6efff;padding:6px 10px}nav button{border:0;background:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}nav button.on{background:#90D5FF;font-weight:bold}
+main{padding:14px;max-width:1100px;margin:auto}section{display:none}section.on{display:block}
+label{display:block;margin:8px 0 2px;font-weight:bold;font-size:12px}
+input,select{width:100%;padding:10px;border:1px solid #9bb;border-radius:6px;font-size:16px;background:#fff}input[readonly]{background:#eee}
+.go{width:100%;padding:12px;background:#2b8fd0;color:#fff;border:0;border-radius:6px;margin-top:14px;font-size:16px;cursor:pointer}
+.chip{width:auto;padding:6px 10px;margin:2px;border:1px solid #9bb;border-radius:14px;background:#fff;cursor:pointer}
+form{max-width:520px}.row{display:flex;gap:8px}.row>div{flex:1}
+table{border-collapse:collapse;width:100%;background:#fff;margin:6px 0 14px}th,td{border:1px solid #cde;padding:5px 7px;text-align:left;font-size:13px}th{background:#e4f4ff}td.n{text-align:right}tr.g td{color:#999;background:#f3f3f3}
+.w{overflow-x:auto}.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.kp div{background:#fff;border:1px solid #cde;border-radius:8px;padding:8px}.kp b{display:block;font-size:18px}
+.bar{position:relative;height:24px;background:#fff linear-gradient(90deg,#dde 1px,transparent 1px) 0 0/4.1667% 100%;border:1px solid #bcd}
+.bar i{position:absolute;top:2px;bottom:2px;border-radius:3px;overflow:hidden;font:normal 11px Arial;color:#fff;padding:3px 4px;white-space:nowrap;background:#d9534f}
+.bar i.x{background:repeating-linear-gradient(45deg,#888,#888 5px,#bbb 5px,#bbb 10px)}
+.sm{font-size:11px;color:#456;margin:2px 0 10px}.warn{background:#fff3cd;border:1px solid #e0c060;padding:8px;border-radius:6px;margin:8px 0}
+#msg{position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:8px;color:#fff;display:none;z-index:9;max-width:90%}
+#login{max-width:320px;margin:60px auto;padding:0 14px;text-align:center}
+@media(max-width:700px){nav{position:fixed;bottom:0;left:0;right:0;z-index:5;padding:4px}nav button{flex:1;padding:8px 0;font-size:11px}main{padding-bottom:80px}.row{flex-direction:column;gap:0}}
+@media print{@page{size:landscape}header,nav,.np{display:none}}
+</style></head><body>
+<div id="msg"></div>
+<div id="login"><h2>DEMO TRUCKING CO.</h2><p>Daily Trucking Report</p>
+<input id="pin" type="password" inputmode="numeric" placeholder="Enter your PIN" onkeydown="if(event.key=='Enter')login()"><button class="go" onclick="login()">Sign in</button></div>
+<div id="app" hidden>
+<header><b id="co"></b><span><span id="who"></span> · <a onclick="out()">Sign out</a></span></header><nav id="nav"></nav>
+<main>
+<section id="v-dash"><div class="np"><button class="chip" onclick="setP('t')">Today</button><button class="chip" onclick="setP('m')">This month</button><button class="chip" onclick="setP('l')">Last month</button><button class="chip" onclick="setP('a')">All time</button><button class="chip" onclick="dash()">Refresh now</button>
+<div class="row"><div><label>From</label><input type="date" id="df" onchange="setP('c')"></div><div><label>To</label><input type="date" id="dt" onchange="setP('c')"></div></div></div><div id="dash-out"></div></section>
+<section id="v-daily"><div class="np"><label>Date</label><input type="date" id="dd" onchange="daily()"><button class="go" onclick="print()">Print / save as PDF</button></div><div id="daily-out"></div></section>
+<section id="v-avail"><div class="row"><div><label>Day</label><input type="date" id="ad" onchange="avail()"></div><div><label>Truck type</label><select id="at" onchange="avail()"></select></div></div>
+<p><button class="chip" onclick="shift(-1)">&laquo; Previous</button><button class="chip" onclick="shift(0)">Today</button><button class="chip" onclick="shift(1)">Next &raquo;</button></p>
+<div class="sm" style="display:flex;justify-content:space-between"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><div id="avail-out"></div></section>
+<section id="v-book"><form data-a="book"><label>Date</label><input type="date" name="date" id="bd" required>
+<label>Provided by</label><select name="source" id="src"><option>Own truck</option><option>Subcontractor</option></select>
+<div class="row"><div><label>Coordinator</label><select name="coord" class="co" required></select></div><div><label>Customer</label><input name="customer" list="dl-c" required></div></div>
+<label>Project or route</label><input name="project" required>
+<div id="own"><label>Truck</label><select name="truck" class="tr" id="btr"></select><label>Trip</label><select name="trip" id="trip"><option value="new">New trip</option></select>
+<div class="row"><div><label>Start</label><input type="time" name="start" id="bs"></div><div><label>End</label><input type="time" name="end" id="be"></div></div>
+<label>Driver for this trip</label><input name="driver" id="bdr" list="dl-d"></div>
+<div id="subc" hidden><label>Subcontractor</label><input name="sub" list="dl-s"><label>Subcontractor cost ($)</label><input type="number" step="0.01" min="0" name="subcost"></div>
+<label>Sales ($)</label><input type="number" step="0.01" min="0" name="sales" required><button class="go">Save booking</button></form></section>
+<section id="v-fuel"><form data-a="fuel"><label>Date</label><input type="date" name="date" class="td" required><label>Truck</label><select name="truck" class="tr"></select>
+<label>Distance from GPS (km)</label><input type="number" step="0.1" min="0" name="km" required><label>Fuel ($)</label><input type="number" step="0.01" min="0" name="fuel" required><button class="go">Save</button></form></section>
+<section id="v-toll"><form data-a="toll"><div class="row"><div><label>Date</label><input type="date" name="date" class="td" required></div><div><label>Time</label><input type="time" name="time" class="tt" required></div></div>
+<label>Truck</label><select name="truck" class="tr"></select><label>Driver</label><input name="driver" list="dl-d" required><label>Toll amount ($)</label><input type="number" step="0.01" min="0" name="amount" required><button class="go">Save toll</button></form></section>
+<section id="v-block"><form data-a="block"><div class="row"><div><label>From date</label><input type="date" name="sdate" class="td" required></div><div><label>From time</label><input type="time" name="stime" value="00:00" required></div></div>
+<div class="row"><div><label>To date</label><input type="date" name="edate" class="td" required></div><div><label>To time</label><input type="time" name="etime" value="23:59" required></div></div>
+<label>Truck</label><select name="truck" class="tr"></select><label>Reason</label><select name="reason" id="rs"></select><label>Details (required for Others)</label><input name="details"><button class="go">Block truck</button></form></section>
+</main></div>
+<datalist id="dl-c"></datalist><datalist id="dl-d"></datalist><datalist id="dl-s"></datalist>
+<script>
+var PIN='',M={},TR={},T,P={f:'',t:''},$=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function call(a,d){return new Promise(function(ok,no){google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(PIN,a,d||{})})}
+function say(t,bad){var m=$('msg');m.textContent=t;m.style.background=bad?'#c0392b':'#27ae60';m.style.display='block';setTimeout(function(){m.style.display='none'},4500)}
+function f2(n){return n==null?'':Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function today(){return ymd(new Date())}
+function opts(el,a,ph){el.innerHTML=(ph?'<option value="">'+ph+'</option>':'')+a.map(function(x){return'<option value="'+esc(x.v||x)+'">'+esc(x.t||x)+'</option>'}).join('')}
+function login(){PIN=$('pin').value.trim();call('meta').then(function(m){M=m;try{localStorage.setItem('pin',PIN)}catch(e){}start()}).catch(function(e){say(e.message||'Error',1)})}
+function out(){try{localStorage.removeItem('pin')}catch(e){}location.reload()}
+var NAV={dash:'📊 Dash',daily:'📄 Daily',avail:'🚚 Trucks',book:'📝 Book',fuel:'⛽ Fuel',toll:'🛣️ Toll',block:'⛔ Block'};
+function start(){
+ $('login').hidden=true;$('app').hidden=false;$('co').textContent=M.company;$('who').textContent=M.name;
+ $('nav').innerHTML=M.perms.map(function(p){return'<button id="n-'+p+'" onclick="show(\''+p+'\')">'+NAV[p]+'</button>'}).join('');
+ document.querySelectorAll('.tr').forEach(function(s){opts(s,M.trucks.map(function(t){return{v:t.truck,t:t.truck+' ('+t.type+')'}}))});
+ document.querySelectorAll('.co').forEach(function(s){opts(s,M.coords,'Choose...')});
+ [['dl-c',M.customers],['dl-d',M.drivers],['dl-s',M.subs]].forEach(function(x){$(x[0]).innerHTML=x[1].map(function(v){return'<option value="'+esc(v)+'">'}).join('')});
+ opts($('at'),M.types,'All types');opts($('rs'),M.reasons);
+ ['ad','dd','bd','df','dt'].forEach(function(i){$(i).value=today()});
+ document.querySelectorAll('.td').forEach(function(e){e.value=today()});clock();show(M.perms[0]);
+}
+function clock(){var d=new Date();document.querySelectorAll('.tt').forEach(function(e){e.value=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)})}
+function show(v){clearInterval(T);document.querySelectorAll('section').forEach(function(s){s.className=s.id=='v-'+v?'on':''});
+ document.querySelectorAll('nav button').forEach(function(b){b.className=b.id=='n-'+v?'on':''});
+ if(v=='avail')avail();if(v=='daily')daily();if(v=='dash'){setP('m');T=setInterval(dash,60000)}if(v=='book')trips()}
+function tbl(h,r,cls){return'<div class="w"><table><tr>'+h.map(function(x){return'<th>'+x+'</th>'}).join('')+'</tr>'+r.map(function(x){return'<tr'+(x.g?' class="g"':'')+'>'+x.c.map(function(v){return typeof v=='number'?'<td class="n">'+f2(v):'<td>'+esc(v)}).join('')+'</tr>'}).join('')+'</table></div>'}
+/* availability */
+function shift(n){$('ad').value=n?(function(){var p=$('ad').value.split('-');return ymd(new Date(+p[0],p[1]-1,+p[2]+n))})():today();avail()}
+function avail(){call('avail',{date:$('ad').value,type:$('at').value}).then(function(r){
+ $('avail-out').innerHTML=r.map(function(t){return'<div><b>'+esc(t.truck)+'</b> <span class="sm">'+esc(t.type)+'</span><div class="bar">'+t.items.map(function(i){return'<i class="'+(i.k=='x'?'x':'')+'" title="'+esc(i.tip)+'" style="left:'+i.s/14.4+'%;width:'+(i.e-i.s)/14.4+'%">'+esc(i.l)+'</i>'}).join('')+'</div><div class="sm">'+(t.items.length?t.items.map(function(i){return esc(i.tip)}).join(' | '):'Open all day')+'</div></div>'}).join('')}).catch(function(e){say(e.message,1)})}
+/* booking */
+$('src').onchange=function(){var s=this.value=='Subcontractor';$('own').hidden=s;$('subc').hidden=!s;trips()};
+$('btr').onchange=$('bd').onchange=function(){trips()};
+function lock(on){['bs','be','bdr'].forEach(function(i){$(i).readOnly=on})}
+function trips(){if($('src').value!='Own truck')return;call('trips',{truck:$('btr').value,date:$('bd').value}).then(function(r){TR={};r.forEach(function(t){TR[t.id]=t});
+ $('trip').innerHTML='<option value="new">New trip</option>'+r.map(function(t){return'<option value="'+t.id+'"'+(t.full?' disabled':'')+'>Add to '+esc(t.label)+'</option>'}).join('');lock(false)}).catch(function(){})}
+$('trip').onchange=function(){var t=TR[this.value];if(t){$('bs').value=t.s;$('be').value=t.e;$('bdr').value=t.driver;lock(true)}else lock(false)};
+document.querySelectorAll('form[data-a]').forEach(function(f){f.onsubmit=function(e){e.preventDefault();var d={};new FormData(f).forEach(function(v,k){d[k]=v});
+ call(f.dataset.a,d).then(function(m){say(m);f.reset();document.querySelectorAll('.td,#bd').forEach(function(x){x.value=today()});clock();lock(false);if(f.dataset.a=='book')trips()}).catch(function(e){say(e.message||'Error',1)})}});
+/* dashboard */
+function setP(p){var t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1;
+ if(p=='t')P={f:t,t:t};else if(p=='m')P={f:ymd(new Date(y,m,1)),t:t};else if(p=='l')P={f:ymd(new Date(y,m-1,1)),t:ymd(new Date(y,m,0))};else if(p=='a')P={f:'0000-01-01',t:'9999-12-31'};else P={f:$('df').value,t:$('dt').value};
+ if(p!='c'&&p!='a'){$('df').value=P.f;$('dt').value=P.t}dash()}
+function dash(){call('dash',{from:P.f,to:P.t}).then(function(r){var t=r.tot;
+ var k=[['Total sales',f2(t.sales)],['Total expenses',f2(t.exp)],['Net sales',f2(t.net)],['Trips',t.trips],['Shipments',t.ship],['Distance (km)',f2(t.km)],['Cost per km',t.cpk==null?'-':f2(t.cpk)]];
+ $('dash-out').innerHTML='<div class="kp">'+k.map(function(x){return'<div>'+x[0]+'<b>'+x[1]+'</b></div>'}).join('')+'</div>'
+ +(r.warn.length?'<div class="warn">No fuel and GPS entry on the last day for: '+esc(r.warn.join(', '))+'</div>':'')
+ +'<h3>By truck</h3>'+tbl(['Truck','Type','Trips','Ship.','Sales','Km','Fuel','Toll','Subcon.','Expenses','Net'],r.trucks.map(function(x){return{c:[x.truck,x.type,String(x.ntrips),String(x.ship),x.sales,x.km,x.fuel,x.toll,x.sub,x.exp,x.net]}}))
+ +'<h3>Top customers</h3>'+tbl(['Customer','Sales'],r.customers.map(function(x){return{c:[x.name,x.sales]}}))
+ +'<h3>Sales by coordinator</h3>'+tbl(['Coordinator','Sales'],r.coords.map(function(x){return{c:[x.name,x.sales]}}))
+ +'<h3>Sales by truck type</h3>'+tbl(['Type','Sales'],r.types.map(function(x){return{c:[x.name,x.sales]}}))
+ +'<h3>Month by month (all data)</h3>'+tbl(['Month','Sales','Expenses','Net'],r.months.map(function(x){return{c:[x.month,x.sales,x.exp,x.sales-x.exp]}}))}).catch(function(e){say(e.message,1)})}
+/* daily report */
+function daily(){call('daily',{date:$('dd').value}).then(function(r){var s={sales:0,km:0,fuel:0,toll:0,sub:0,exp:0,net:0,trips:0,ship:0};
+ var body=r.rows.map(function(x){['sales','km','fuel','toll','sub','exp','net'].forEach(function(k){s[k]+=x[k]});s.trips+=x.ntrips;s.ship+=x.ship;
+  return{g:!(x.ship||x.km||x.run),c:[x.truck,x.type,x.drivers,x.coords,x.times,x.custs,String(x.ntrips),String(x.ship),x.sales,x.km,x.fuel,x.toll,x.sub,x.cpk==null?'':x.cpk,x.exp,x.net]}});
+ body.push({c:['TOTAL','','','','','',String(s.trips),String(s.ship),s.sales,s.km,s.fuel,s.toll,s.sub,'',s.exp,s.net]});
+ $('daily-out').innerHTML='<h3>'+esc(r.company)+' - Daily report, '+esc(r.date)+'</h3>'+tbl(['Truck','Type','Driver','Coord.','Time','Customer / project','Trips','Ship.','Sales','Km','Fuel','Toll','Subcon.','Cost/km','Expenses','Net'],body)}).catch(function(e){say(e.message,1)})}
+try{var sp=localStorage.getItem('pin');if(sp){$('pin').value=sp;login()}}catch(e){}
+</script></body></html>
